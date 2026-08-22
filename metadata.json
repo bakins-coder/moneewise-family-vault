@@ -1,0 +1,6 @@
+{
+  "name": "MoneeWise - Ajapa Family Money System",
+  "description": "Gamified children and youth financial literacy app featuring the 5-Jar Allocation System, Savings Shell tracker, Ajapa AI coach, and parent coaching dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
