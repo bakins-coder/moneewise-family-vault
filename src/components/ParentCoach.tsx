@@ -3,6 +3,7 @@ import { Badge, RewardCoupon, ParentQuestionnaire, ParentGrowthBadge } from '../
 import { MascotAvatar, getMascotName } from './MascotAvatar';
 import { speakAjapaWisdom } from '../utils/textToSpeech';
 import { ParentHelpAndResources } from './ParentHelpAndResources';
+import { EmailNotificationManager } from './EmailNotificationManager';
 import confetti from 'canvas-confetti';
 import { 
   UserCheck, 
@@ -27,7 +28,8 @@ import {
   X,
   TrendingUp,
   Crown,
-  BookOpen
+  BookOpen,
+  Mail
 } from 'lucide-react';
 
 interface ParentCoachProps {
@@ -37,6 +39,14 @@ interface ParentCoachProps {
   onUpdateQuestionnaire: (q: ParentQuestionnaire) => void;
   onRedeemCoupon: (couponId: string) => void;
   onOpenCertificate?: (badge: Badge) => void;
+  childProfile?: any;
+  jars?: any[];
+  goals?: any[];
+  dailyStreak?: any;
+  currencySymbol?: string;
+  parentEmail?: string;
+  parentName?: string;
+  onUpdateParentEmail?: (email: string, name: string) => void;
 }
 
 const defaultParentBadges: ParentGrowthBadge[] = [
@@ -136,9 +146,17 @@ export const ParentCoach: React.FC<ParentCoachProps> = ({
   parentQuestionnaire,
   onUpdateQuestionnaire,
   onRedeemCoupon,
-  onOpenCertificate
+  onOpenCertificate,
+  childProfile = { name: 'Maya Johnson', age: 10, currency: '$' },
+  jars = [],
+  goals = [],
+  dailyStreak = { currentStreak: 5, longestStreak: 14, lastCheckedDate: '' },
+  currencySymbol = '$',
+  parentEmail = '',
+  parentName = '',
+  onUpdateParentEmail = () => {}
 }) => {
-  const [activeTab, setActiveTab] = useState<'growth' | 'questionnaire' | 'checklist' | 'badges' | 'coupons' | 'certificate' | 'resources'>('growth');
+  const [activeTab, setActiveTab] = useState<'growth' | 'emails' | 'resources' | 'questionnaire' | 'checklist' | 'badges' | 'coupons' | 'certificate'>('growth');
 
   // Parent Growth Path State
   const [parentLevel, setParentLevel] = useState(3);
@@ -389,6 +407,20 @@ export const ParentCoach: React.FC<ParentCoachProps> = ({
           </span>
         </button>
         <button
+          onClick={() => setActiveTab('emails')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+            activeTab === 'emails' 
+              ? 'bg-emerald-600 text-white shadow-xs' 
+              : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5" />
+          <span>✉️ Email Alerts & Resend</span>
+          <span className="ml-1 bg-emerald-950 text-emerald-300 text-[9px] font-black px-1.5 py-0.5 rounded-md">
+            Auto
+          </span>
+        </button>
+        <button
           onClick={() => setActiveTab('resources')}
           className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
             activeTab === 'resources' 
@@ -611,6 +643,22 @@ export const ParentCoach: React.FC<ParentCoachProps> = ({
             ))}
           </div>
 
+        </div>
+      )}
+
+      {/* TAB: EMAIL NOTIFICATIONS & RESEND DISPATCHER */}
+      {activeTab === 'emails' && (
+        <div className="space-y-6">
+          <EmailNotificationManager
+            childProfile={childProfile}
+            parentEmail={parentEmail}
+            parentName={parentName}
+            onUpdateParentEmail={onUpdateParentEmail}
+            jars={jars}
+            goals={goals}
+            dailyStreak={dailyStreak}
+            currencySymbol={currencySymbol}
+          />
         </div>
       )}
 

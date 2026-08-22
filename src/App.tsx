@@ -51,6 +51,8 @@ import { AjapaGuide } from './components/ai/AjapaGuide';
 import { SubscriptionUpgradeSheet } from './components/subscription/SubscriptionUpgradeSheet';
 import { AgeBandId } from './components/layout/AgeSegmentPillBar';
 
+import { syncFamilyVaultToFirestore, loadFamilyVaultFromFirestore } from './lib/firestoreService';
+
 // Screen order definition for mobile touch swipe gestures
 const SCREEN_ORDER: ScreenType[] = ['home', 'jars', 'shell', 'ledger', 'decision', 'learn', 'moneepedia', 'parent', 'marketplace', 'bank', 'leaderboard', 'tutoring', 'loyalty', 'csr', 'impact'];
 
@@ -302,6 +304,42 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('moneewise_daily_streak', JSON.stringify(dailyStreak));
   }, [dailyStreak]);
+
+  // Sync family vault data to Firestore in the background for multi-device sync
+  useEffect(() => {
+    const familyId = childProfile.familyId || 'fam-1';
+    const timer = setTimeout(() => {
+      syncFamilyVaultToFirestore(familyId, {
+        childProfile,
+        jars,
+        goals,
+        chores,
+        ledger,
+        badges,
+        dailyStreak,
+        parentQuestionnaire,
+        moneyPlanCards
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [childProfile, jars, goals, chores, ledger, badges, dailyStreak, parentQuestionnaire, moneyPlanCards]);
+
+  const handleUpdateParentEmail = (email: string, name: string) => {
+    setFamilyGroup(prev => ({
+      ...prev,
+      parentEmail: email
+    }));
+    syncFamilyVaultToFirestore(childProfile.familyId || 'fam-1', {
+      emailSettings: {
+        parentEmail: email,
+        parentName: name,
+        notifyMonthlySummaries: true,
+        notifyGoalAlerts: true,
+        notifyParentVerification: true
+      }
+    });
+  };
 
   // Sync child profile age with Age Band
   useEffect(() => {
@@ -667,6 +705,14 @@ export default function App() {
             onUpdateQuestionnaire={setParentQuestionnaire}
             onRedeemCoupon={handleRedeemCoupon}
             onOpenCertificate={handleOpenCertificate}
+            childProfile={childProfile}
+            jars={jars}
+            goals={goals}
+            dailyStreak={dailyStreak}
+            currencySymbol={childProfile?.currency || '$'}
+            parentEmail={familyGroup?.parentEmail || 'sarah.johnson@family.com'}
+            parentName="Parent / Guardian"
+            onUpdateParentEmail={handleUpdateParentEmail}
           />
         )}
 

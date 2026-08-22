@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { Resend } from "resend";
 
 dotenv.config();
 
@@ -10,6 +11,17 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: "10mb" }));
+
+// Lazy initializer for Resend client
+let resendClient: Resend | null = null;
+const getResend = () => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+  if (!resendClient) {
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+};
 
 // Initialize Gemini AI client
 const getGenAI = () => {
@@ -29,7 +41,11 @@ const getGenAI = () => {
 
 // Health check endpoint
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", aiAvailable: Boolean(process.env.GEMINI_API_KEY) });
+  res.json({
+    status: "ok",
+    aiAvailable: Boolean(process.env.GEMINI_API_KEY),
+    emailAvailable: Boolean(process.env.RESEND_API_KEY)
+  });
 });
 
 // Ajapa Interactive Mascot Coach Chat Endpoint
@@ -179,6 +195,43 @@ Provide a tailored parent coaching summary in JSON format:
     res.json(parsed);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Automated Resend Transactional Email Sender
+app.post("/api/send-email", async (req, res) => {
+  try {
+    const { to, subject, html, text } = req.body;
+
+    if (!to) {
+      return res.status(400).json({ error: "Recipient email 'to' is required." });
+    }
+
+    const resend = getResend();
+    const sender = process.env.SENDER_EMAIL || "MoneeWise Family Vault <onboarding@resend.dev>";
+
+    if (!resend) {
+      console.warn("RESEND_API_KEY is not configured. Email simulated:", { to, subject });
+      return res.json({
+        success: true,
+        simulated: true,
+        message: "Email queued (RESEND_API_KEY not configured yet). Add your Resend key in AI Studio Secrets to send live emails.",
+        details: { to, subject, from: sender }
+      });
+    }
+
+    const response = await resend.emails.send({
+      from: sender,
+      to: [to],
+      subject: subject || "MoneeWise Family Vault Notification",
+      html: html || `<p>${text || "MoneeWise Notification"}</p>`,
+      text: text || undefined,
+    });
+
+    res.json({ success: true, id: response.data?.id, response });
+  } catch (error: any) {
+    console.error("Resend send email error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to send email" });
   }
 });
 
